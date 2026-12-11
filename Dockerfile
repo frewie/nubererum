@@ -23,7 +23,7 @@ RUN apk add --no-cache git \
   && cd /tmp/things-cloud-sdk \
   && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/things-cli ./cmd/things-cli
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN apk add --no-cache ca-certificates tzdata \
   && adduser -D -H -u 10001 app \
