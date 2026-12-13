@@ -8,6 +8,8 @@ What the app does not do, known constraints and open questions. Derived from the
 - **The account credentials are on the server.** The Things Cloud email and password must be available to the server process and the CLI (environment or browser sign-in). Things Cloud has no app passwords.
 - **One account, no per-user model.** Whoever passes the app's Basic Auth or passkey sign-in operates that account.
 - **Writes are only partly verified.** Writes copy the fields Things itself writes, as seen in the account history. They were tested against stand-ins and the SDK's write check, plus some live use by the owner. The CLI has no dry run.
+- **Today order is unverified against a real account.** The Today order (drag or Mod+↑/↓ with "Group by project" off) is tested only with stand-ins. Check that the Things apps show the same order. Projects keep their own order; Today reordering does not change it, on purpose.
+- **Dragging projects in an area works with the mouse only.** Touch screens cannot reorder projects in the area view yet; a long press does not start that drag.
 - **The CLI cache is a full copy of the account's task metadata** (`things-cli-state-v8.json`). Keep it private. A new cache format means a new file name and a full rebuild on the next sync.
 
 ## Features not offered

@@ -55,6 +55,8 @@ things-cli today
 
 The app builds the other lists from the CLI state cache and limits them to the tasks `things-cli list` returns, which skips completed, canceled and trashed tasks. It uses the cache to add project, area, and heading labels to the Today rows. Today membership always comes from the CLI result; cache ordering markers are not treated as membership.
 
+Above the Today list (and above Upcoming, Anytime and Someday) an area bar shows "All" and the areas of that list's to-dos. Choosing an area shows only its to-dos, including those inside its projects; each list remembers its choice in the browser. A to-do added while an area is chosen goes into that area. Today has a "Group by project" switch, also remembered in the browser: when it is off, Today is one list with the project or area under each title, and the to-dos can be ordered across projects (drag or Mod+↑/↓). That order is written as Things' Today order (`todayIndex`); the projects themselves are not reordered. A to-do in Today shows a yellow star before its title in projects, areas, Anytime and Someday (a moon in This Evening).
+
 ## Loading And Sync
 
 A sync runs `things-cli list` and `things-cli today`, which takes a few seconds. The server therefore keeps the last model in memory:

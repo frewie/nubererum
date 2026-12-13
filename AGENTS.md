@@ -88,3 +88,6 @@ The owner's standard for this repository. It is not part of the generated block 
   2. After the merge, tag the merge commit: `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`.
   3. `.github/workflows/release.yml` checks that the tag is on `main`, publishes the image `ghcr.io/<owner>/nubererum:X.Y.Z` and `:latest` (amd64, arm64) and creates the GitHub release with that version's changelog section as its notes (`scripts/release-notes.sh X.Y.Z`; no section, no release).
 - Dependabot PRs go to `main` like every other change.
+- **Merge with "Rebase and merge", not "Squash and merge".** Squash merges write the account's default address as author; #6 to #8 are in `main` that way. Rebase merges keep each commit's `frewie <136303+frewie@users.noreply.github.com>` author. `main` cannot be rewritten, so this only applies to future merges.
+- **Never stop processes by name** (`pkill -f nubererum`). On 2026-11-10 it also stopped the production container, which Docker restarted after a few seconds. Stop test servers by their port or PID.
+- **Tests must not use calendar dates that can pass.** A fixed start date of 2026-11-03 made a Go test fail on `main` a week later. Build dates relative to the test's own clock.
