@@ -16,6 +16,7 @@ All notable changes to NubeRerum. The format follows [Keep a Changelog](https://
 
 ### Fixes
 
+- Sync failed with "unsupported task note type 0" (`/api/sync` 502, Logbook and Trash 500) when the Things history held a to-do created with an empty placeholder note (`{"_t":"tx","t":0,"diag":"createSet"}`), which Things writes on some creates. Such notes are now read as empty.
 - To-dos created under a heading over MCP (`create_todo` with `heading`) showed without their heading in the web app, while Things showed them under it. The web app now reads them like Things does, and new ones are written like Things writes them (the heading only, no separate project).
 
 ## [0.2.0] - 2026-11-02
