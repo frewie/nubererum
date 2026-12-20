@@ -100,6 +100,7 @@ Outside Docker, build the same CLI into `bin/things-cli` with `scripts/build-thi
 The image builds `things-cli` from the original SDK, [`arthursoares/things-cloud-sdk`](https://github.com/arthursoares/things-cloud-sdk), at release v0.6.0 (the Dockerfile checks the tag's commit), and applies `patches/things-cloud-sdk-arthursoares.patch`. v0.6.0 already reads `Task7`, migrates legacy identifiers and clears fields sent as `null`. The patch adds what the app still needs:
 
 - `Task2` tasks and `Tag2` tags from old histories are read. Without this, a history containing `Task2` stops the sync with "unsupported task kind".
+- Task notes of type 0 without text (`{"_t":"tx","t":0,"diag":"createSet"}`, which Things writes on some creates) are read as empty. Without this, such a note stops the sync with "unsupported task note type 0". Proposed upstream in arthursoares/things-cloud-sdk#45.
 - Today also lists tasks whose start date has passed, using the local calendar day, and canceled tasks are no longer listed.
 - Tasks keep `IsRepeatingTemplate` and `RepeatRule` (`rr`), `Evening` (`sb`) and `TodayIndexReferenceDate` (`tir`), and areas keep `Index` (`ix`), so the app can follow Things' list rules and order.
 - The replay version is raised to 4, so caches from v0.6.0 are rebuilt.

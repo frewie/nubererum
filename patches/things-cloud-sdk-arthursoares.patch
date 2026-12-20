@@ -2353,6 +2353,21 @@ index 93e6b3e..9ef0f81 100644
  	state := states[id]
  	if state == nil {
  		return nil
+diff --git a/notes.go b/notes.go
+index 7dd2681..30659be 100644
+--- a/notes.go
++++ b/notes.go
+@@ -11,6 +11,10 @@ const NoteTypeFullText = 1
+ // NoteTypeDelta indicates a note with incremental patches
+ const NoteTypeDelta = 2
+ 
++// NoteTypeEmpty is a placeholder note without text, e.g.
++// {"_t":"tx","t":0,"diag":"createSet"}, which Things writes on some creates.
++const NoteTypeEmpty = 0
++
+ // NotePatch describes a single text replacement operation
+ type NotePatch struct {
+ 	Replacement string `json:"r"`
 diff --git a/preflight_index_test.go b/preflight_index_test.go
 new file mode 100644
 index 0000000..3c12c3a
@@ -3337,7 +3352,7 @@ index 67287b1..31bec9c 100644
 +	}
 +}
 diff --git a/task_read.go b/task_read.go
-index a13b3d5..815656e 100644
+index a13b3d5..07490ea 100644
 --- a/task_read.go
 +++ b/task_read.go
 @@ -10,7 +10,7 @@ import (
@@ -3378,7 +3393,37 @@ index a13b3d5..815656e 100644
  	for key, value := range fields {
  		if bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
  			if result.nullFields == nil {
-@@ -179,6 +185,21 @@ func (p TaskReadPayload) ApplyNulls(task *Task) {
+@@ -108,10 +114,17 @@ func validateTaskReadNote(raw json.RawMessage) error {
+ 	if err := json.Unmarshal(value, &note); err != nil {
+ 		return fmt.Errorf("decoding task note: %w", err)
+ 	}
+-	if note.Type != NoteTypeFullText && note.Type != NoteTypeDelta {
+-		return fmt.Errorf("unsupported task note type %d", note.Type)
++	switch note.Type {
++	case NoteTypeFullText, NoteTypeDelta:
++		return nil
++	case NoteTypeEmpty:
++		// Only a textless placeholder is understood; reject one with content.
++		if note.Value != "" || len(note.Patches) != 0 {
++			return fmt.Errorf("task note type 0 must not carry text or patches")
++		}
++		return nil
+ 	}
+-	return nil
++	return fmt.Errorf("unsupported task note type %d", note.Type)
+ }
+ 
+ // ResolveNote applies the note field to current using the read protocol's
+@@ -134,6 +147,8 @@ func (p TaskReadPayload) ResolveNote(current string) (string, error) {
+ 		return "", fmt.Errorf("decoding task note: %w", err)
+ 	}
+ 	switch note.Type {
++	case NoteTypeEmpty:
++		return "", nil
+ 	case NoteTypeFullText:
+ 		return note.Value, nil
+ 	case NoteTypeDelta:
+@@ -179,6 +194,21 @@ func (p TaskReadPayload) ApplyNulls(task *Task) {
  			task.DelegateIDs = nil
  		case "nt":
  			task.Note = ""
@@ -3400,6 +3445,36 @@ index a13b3d5..815656e 100644
 +		task.RepeatRule = append(json.RawMessage(nil), p.repeatRule...)
 +	}
 +}
+diff --git a/task_read_test.go b/task_read_test.go
+index 9e7b44b..944c144 100644
+--- a/task_read_test.go
++++ b/task_read_test.go
+@@ -43,7 +43,7 @@ func TestTaskReadPayloadRejectsNonObjects(t *testing.T) {
+ }
+ 
+ func TestTaskReadPayloadAcceptsKnownNoteFormats(t *testing.T) {
+-	for _, raw := range []string{`{"nt":null}`, `{"nt":"legacy text"}`, `{"nt":{"t":1,"v":""}}`, `{"nt":{"t":2,"ps":[{"p":0,"l":0,"r":"hello"}]}}`} {
++	for _, raw := range []string{`{"nt":null}`, `{"nt":"legacy text"}`, `{"nt":{"t":1,"v":""}}`, `{"nt":{"t":2,"ps":[{"p":0,"l":0,"r":"hello"}]}}`, `{"nt":{"_t":"tx","t":0,"diag":"createSet"}}`} {
+ 		if _, err := DecodeTaskReadPayload([]byte(raw)); err != nil {
+ 			t.Errorf("known note format rejected: %v", err)
+ 		}
+@@ -63,6 +63,7 @@ func TestTaskReadPayloadResolveNote(t *testing.T) {
+ 		{name: "null", current: "old", raw: `{"nt":null}`, want: ""},
+ 		{name: "plain", current: "old", raw: `{"nt":"a plain note"}`, want: "a plain note"},
+ 		{name: "full", current: "old", raw: `{"nt":{"t":1,"v":"full replacement"}}`, want: "full replacement"},
++		{name: "empty placeholder", current: "old", raw: `{"nt":{"_t":"tx","t":0,"diag":"createSet"}}`, want: ""},
+ 		{name: "delta", current: "there", raw: `{"nt":{"t":2,"ps":[{"p":0,"l":0,"r":"Hi "}]}}`, want: "Hi there"},
+ 	} {
+ 		t.Run(tt.name, func(t *testing.T) {
+@@ -89,6 +90,8 @@ func TestTaskReadPayloadRejectsUnknownAndMalformedNotes(t *testing.T) {
+ 		`{"nt":42}`,
+ 		`{"nt":{"t":3,"v":"unsupported"}}`,
+ 		`{"nt":{"t":2,"ps":"malformed"}}`,
++		`{"nt":{"t":0,"v":"text on a placeholder"}}`,
++		`{"nt":{"t":0,"ps":[{"p":0,"l":0,"r":"x"}]}}`,
+ 	} {
+ 		if _, err := DecodeTaskReadPayload([]byte(raw)); err == nil {
+ 			t.Errorf("DecodeTaskReadPayload accepted %s", raw)
 diff --git a/task_write.go b/task_write.go
 index 922b830..61f7ecf 100644
 --- a/task_write.go
